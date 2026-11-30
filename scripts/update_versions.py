@@ -22,17 +22,17 @@ ROOT = Path(__file__).resolve().parent.parent
 # name: (repo, defaults file, version var, checksum var, checksums file name, archive name)
 # {v} is the version without the leading "v".
 COMPONENTS = {
-    "loki": ("grafana/loki", "loki/defaults/main.yml", "loki_version",
+    "loki": ("grafana/loki", "roles/loki/defaults/main.yml", "loki_version",
              "loki_archive_checksum", "SHA256SUMS", "loki-linux-amd64.zip"),
-    "alloy": ("grafana/alloy", "alloy/defaults/main.yml", "alloy_version",
+    "alloy": ("grafana/alloy", "roles/alloy/defaults/main.yml", "alloy_version",
               "alloy_archive_checksum", "SHA256SUMS", "alloy-linux-amd64.zip"),
-    "alertmanager": ("prometheus/alertmanager", "alertmanager/defaults/main.yml", "alertmanager_version",
+    "alertmanager": ("prometheus/alertmanager", "roles/alertmanager/defaults/main.yml", "alertmanager_version",
                      "alertmanager_archive_checksum", "sha256sums.txt", "alertmanager-{v}.linux-amd64.tar.gz"),
-    "node_exporter": ("prometheus/node_exporter", "node_exporter/defaults/main.yml", "node_exporter_version",
+    "node_exporter": ("prometheus/node_exporter", "roles/node_exporter/defaults/main.yml", "node_exporter_version",
                       "node_exporter_archive_checksum", "sha256sums.txt", "node_exporter-{v}.linux-amd64.tar.gz"),
-    "prometheus": ("prometheus/prometheus", "prometheus/defaults/main.yml", "prometheus_version",
+    "prometheus": ("prometheus/prometheus", "roles/prometheus/defaults/main.yml", "prometheus_version",
                    "prometheus_archive_checksum", "sha256sums.txt", "prometheus-{v}.linux-amd64.tar.gz"),
-    "trivy": ("aquasecurity/trivy", "vuln_scanner/defaults/main.yml", "vuln_scanner_trivy_version",
+    "trivy": ("aquasecurity/trivy", "roles/vuln_scanner/defaults/main.yml", "vuln_scanner_trivy_version",
               "vuln_scanner_trivy_archive_checksum", "trivy_{v}_checksums.txt", "trivy_{v}_Linux-64bit.tar.gz"),
 }
 DEFAULT_SKIP = {"prometheus"}

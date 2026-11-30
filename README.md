@@ -14,7 +14,7 @@ Lightweight Ansible Collection providing reusable roles for installation and con
 
 
 ## Contents
-- Roles
+- Roles (in [roles/](roles/))
     - `docker`: install and manage Docker engine
     - `airline_manager`: install and manage Airline Manager bot
     - `prometheus`: install and manage Prometheus monitoring system
@@ -28,8 +28,8 @@ Lightweight Ansible Collection providing reusable roles for installation and con
 
 
 ## Requirements
-- Ansible 2.10+
-- Python 3.8+
+- ansible-core 2.16+
+- Python 3.9+ on the control node
 - Supported OS: Ubuntu 20.04+, Debian 10+
 
 
@@ -64,26 +64,26 @@ Each role has its own playbook (`install_<role>.yml`) and `install_all.yml` runs
 ## Role defaults
 Each role exposes sensible defaults; override via role vars or play vars.
 Check for details in each role's README below:
-- [docker/README.md](docker/README.md)
-- [airline_manager/README.md](airline_manager/README.md)
-- [prometheus/README.md](prometheus/README.md)
-- [alertmanager/README.md](alertmanager/README.md)
-- [node_exporter/README.md](node_exporter/README.md)
-- [grafana/README.md](grafana/README.md)
-- [haproxy/README.md](haproxy/README.md)
-- [loki/README.md](loki/README.md)
-- [alloy/README.md](alloy/README.md)
-- [vuln_scanner/README.md](vuln_scanner/README.md)
+- [roles/docker/README.md](roles/docker/README.md)
+- [roles/airline_manager/README.md](roles/airline_manager/README.md)
+- [roles/prometheus/README.md](roles/prometheus/README.md)
+- [roles/alertmanager/README.md](roles/alertmanager/README.md)
+- [roles/node_exporter/README.md](roles/node_exporter/README.md)
+- [roles/grafana/README.md](roles/grafana/README.md)
+- [roles/haproxy/README.md](roles/haproxy/README.md)
+- [roles/loki/README.md](roles/loki/README.md)
+- [roles/alloy/README.md](roles/alloy/README.md)
+- [roles/vuln_scanner/README.md](roles/vuln_scanner/README.md)
 
 
 ## Contributing
 - Fork the repo, create a feature branch and submit a pull request.
-- Keep changes small and focused, include tests for new functionality.
+- Keep changes small and focused. CI runs `ansible-lint` and a syntax check of every playbook, run both locally before opening a pull request.
 - Follow existing code and role layout conventions.
 
 
 ## License
-MIT License — see [LICENSE](LICENSE) file.
+MIT License, see [LICENSE](LICENSE) file.
 
 
 ## Maintainer

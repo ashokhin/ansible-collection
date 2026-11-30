@@ -8,4 +8,4 @@ rules:
     allowed-values: ["true", "false", "yes", "no"]
 ignore: |
   .git/
-  prometheus/files/alert_rules/
+  roles/prometheus/files/alert_rules/

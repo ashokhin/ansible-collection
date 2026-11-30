@@ -14,3 +14,8 @@ jobs:
       - run: pip install ansible ansible-lint
       - run: ansible-galaxy collection install community.general ansible.posix
       - run: ansible-lint
+      - name: Syntax check playbooks
+        run: |
+          for pb in install_*.yml; do
+            ansible-playbook -i 001_inventory_example --syntax-check "$pb"
+          done
