@@ -24,7 +24,7 @@ airline_manager_password: !vault |
     =EXAMPLE_VALUE=26630653261626638303432633233316261353939336335313666626261366337
     3864643566616666306537373538363235343262356561300a323363343238646262366630366262
 
-prometheus_version: "3.5.0"
+prometheus_version: "3.15.1"
 prometheus_web_listen_port: "9090"
 prometheus_web_listen_address: "127.0.0.1:{{ prometheus_web_listen_port }}"
 
@@ -106,4 +106,15 @@ haproxy_config:
       params: |
         option httpchk GET /grafana/api/health
         server server1 {{ grafana_web_listen_address }} check
+
+# Header for templated files ({{ ansible_managed | comment }}). Replaces the ansible.cfg
+# `ansible_managed` option, deprecated and removed in ansible-core 2.23.
+# template_mtime is the modification time of the template file, so rendered files stay idempotent.
+ansible_managed: |-
+  Please do not change this file directly since it is managed by Ansible and will be overwritten.
+
+  host: {{ template_host }}
+  user: {{ template_uid }}
+  template: {{ template_path }}
+  date: {{ template_mtime.strftime('%Y-%m-%d %H:%M:%S') }}
 ...
