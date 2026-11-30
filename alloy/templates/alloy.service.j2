@@ -19,6 +19,11 @@ NoNewPrivileges=true
 PrivateDevices=true
 PrivateTmp=true
 ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths={{ alloy_data_path }}
 RemoveIPC=true
 RestrictSUIDSGID=true
 

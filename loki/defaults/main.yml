@@ -1,9 +1,9 @@
 ---
 # defaults file for loki
 loki_download_base_url: "https://github.com/grafana/loki/releases/download"
-loki_version: "3.7.10"
-# checksum can be found at: https://github.com/grafana/loki/releases/download/v3.7.10/SHA256SUMS
-loki_archive_checksum: "sha256:200e74f7e631969bd0f2a066a2e1d33cdea9b3c0801aaaa7d78947c4ac29bddb"
+loki_version: "3.7.11"
+# checksum can be found at: https://github.com/grafana/loki/releases/download/v3.7.11/SHA256SUMS
+loki_archive_checksum: "sha256:85063c20203a7c1f24c2eaab3b057ae088a849118a1ee7828351785ce195af79"
 loki_keep_last_versions_number: 3
 loki_service_name: "loki"
 loki_user: "loki"
@@ -18,21 +18,25 @@ loki_chunks_path: "{{ loki_data_path }}/chunks"
 loki_rules_path: "{{ loki_data_path }}/rules"
 loki_web_listen_port: "3100"
 loki_grpc_listen_port: "9096"
-loki_web_listen_address: "0.0.0.0:{{ loki_web_listen_port }}"
+loki_web_listen_host: "0.0.0.0"
+loki_web_listen_address: "{{ loki_web_listen_host }}:{{ loki_web_listen_port }}"
+# Logs older than this are deleted by the compactor. Set to "0s" to keep logs forever.
+loki_retention_period: "720h"
 
 loki_config:
   auth_enabled: false
   server:
-    http_listen_port: 3100
+    http_listen_address: "{{ loki_web_listen_host }}"
+    http_listen_port: "{{ loki_web_listen_port | int }}"
     grpc_listen_address: "127.0.0.1"
-    grpc_listen_port: 9096
+    grpc_listen_port: "{{ loki_grpc_listen_port | int }}"
   common:
     instance_addr: 127.0.0.1
-    path_prefix: /opt/loki/data
+    path_prefix: "{{ loki_data_path }}"
     storage:
       filesystem:
-        chunks_directory: /opt/loki/data/chunks
-        rules_directory: /opt/loki/data/rules
+        chunks_directory: "{{ loki_chunks_path }}"
+        rules_directory: "{{ loki_rules_path }}"
     replication_factor: 1
     ring:
       kvstore:
@@ -46,6 +50,12 @@ loki_config:
         index:
           prefix: index_
           period: 24h
+  compactor:
+    working_directory: "{{ loki_data_path }}/compactor"
+    retention_enabled: "{{ loki_retention_period != '0s' }}"
+    delete_request_store: filesystem
+  limits_config:
+    retention_period: "{{ loki_retention_period }}"
   ruler:
     alertmanager_url: http://localhost:9093
 ...

@@ -11,8 +11,8 @@ None.
 | Variable | Default | Description |
 |---|---|---|
 | `loki_download_base_url` | `"https://github.com/grafana/loki/releases/download"` | Base URL to download Loki binaries from |
-| `loki_version` | `"3.6.11"` | Loki version to install |
-| `loki_archive_checksum` | `"sha256:e879..."` | SHA256 checksum from [SHA256SUMS](https://github.com/grafana/loki/releases) |
+| `loki_version` | `"3.7.11"` | Loki version to install |
+| `loki_archive_checksum` | `"sha256:8506..."` | SHA256 checksum from [SHA256SUMS](https://github.com/grafana/loki/releases) |
 | `loki_keep_last_versions_number` | `3` | Number of release directories to keep |
 | `loki_service_name` | `"loki"` | Systemd service name |
 | `loki_user` | `"loki"` | Service user |
@@ -27,8 +27,10 @@ None.
 | `loki_rules_path` | `"{{ loki_data_path }}/rules"` | Path to ruler rules |
 | `loki_web_listen_port` | `"3100"` | HTTP listen port |
 | `loki_grpc_listen_port` | `"9096"` | gRPC listen port |
-| `loki_web_listen_address` | `"0.0.0.0:{{ loki_web_listen_port }}"` | HTTP listen address |
-| `loki_config` | see defaults | Loki configuration dict (rendered to `loki.yml`) |
+| `loki_web_listen_host` | `"0.0.0.0"` | HTTP bind address |
+| `loki_web_listen_address` | `"{{ loki_web_listen_host }}:{{ loki_web_listen_port }}"` | HTTP host:port |
+| `loki_retention_period` | `"720h"` | Log retention, enforced by the compactor. `"0s"` keeps logs forever |
+| `loki_config` | see defaults | Loki configuration dict (rendered to `loki.yml`). Built from the variables above; overriding it replaces the whole dict |
 
 ## Dependencies
 

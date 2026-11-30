@@ -17,6 +17,11 @@ NoNewPrivileges=true
 PrivateDevices=true
 PrivateTmp=true
 ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths={{ loki_base_path }}
 RemoveIPC=true
 RestrictSUIDSGID=true
 
