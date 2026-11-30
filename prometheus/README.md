@@ -21,8 +21,8 @@ Variables that are present in [defaults/main.yml](defaults/main.yml):
 | Variable | Default Value | Description |
 |---|---|---|
 | `prometheus_download_base_url` | `"https://github.com/prometheus/prometheus/releases/download"` | Base URL to download Prometheus binaries from |
-| `prometheus_version` | `"3.5.3"` | Version of Prometheus to install |
-| `prometheus_archive_checksum` | `"sha256:8c30b9d99664e39b0363c0ba54fab30a7958e9d3de27246bf26ed85e6cfb8946"` | Checksum of the Prometheus archive for verification |
+| `prometheus_version` | `"3.15.1"` | Version of Prometheus to install |
+| `prometheus_archive_checksum` | `"sha256:6a726885328ad9efebbf36e876ce2fb6225468a71fd1e7ce3ba666d5f4d97a84"` | Checksum of the Prometheus archive for verification |
 | `prometheus_keep_last_versions_number` | `3` | Number of last versions to keep on the system |
 | `prometheus_keep_last_versions_number` | `3` | Number of last Prometheus versions to keep on the system |
 | `prometheus_service_name` | `"prometheus"` | Name of the Prometheus's systemd service |

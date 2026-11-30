@@ -8,6 +8,9 @@ Lightweight Ansible Collection providing reusable roles for installation and con
 - Node Exporter
 - Grafana
 - HAProxy
+- Loki
+- Alloy
+- Vulnerability scanner (Trivy, govulncheck)
 
 
 ## Contents
@@ -19,6 +22,9 @@ Lightweight Ansible Collection providing reusable roles for installation and con
     - `node_exporter`: install and manage Prometheus Node Exporter
     - `grafana`: install and manage Grafana dashboarding system
     - `haproxy`: install and manage HAProxy proxy server
+    - `loki`: install and manage Grafana Loki log storage
+    - `alloy`: install and manage Grafana Alloy telemetry collector (ships logs to Loki)
+    - `vuln_scanner`: daily vulnerability scan exported as Prometheus metrics via node_exporter
 
 
 ## Requirements
@@ -46,6 +52,15 @@ ansible-playbook -i 001_inventory_example install_all.yml
 ```
 
 
+Each role has its own playbook (`install_<role>.yml`) and `install_all.yml` runs the whole stack.
+
+## Maintenance
+
+- `scripts/update_versions.py` checks upstream releases and updates version and SHA256 checksum in role defaults (dry run by default, `--apply` to write). Prometheus is skipped unless named, because the LTS line is tracked.
+- `ansible-lint` runs in CI (`.github/workflows/lint.yml`) and locally with `ansible-lint`.
+- The `ansible_managed` header for templated files is defined in the inventory `group_vars/all.yml`.
+
+
 ## Role defaults
 Each role exposes sensible defaults; override via role vars or play vars.
 Check for details in each role's README below:
@@ -56,6 +71,9 @@ Check for details in each role's README below:
 - [node_exporter/README.md](node_exporter/README.md)
 - [grafana/README.md](grafana/README.md)
 - [haproxy/README.md](haproxy/README.md)
+- [loki/README.md](loki/README.md)
+- [alloy/README.md](alloy/README.md)
+- [vuln_scanner/README.md](vuln_scanner/README.md)
 
 
 ## Contributing

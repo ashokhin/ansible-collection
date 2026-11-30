@@ -11,8 +11,8 @@ None.
 | Variable | Default | Description |
 |---|---|---|
 | `alloy_download_base_url` | `"https://github.com/grafana/alloy/releases/download"` | Base URL to download Alloy binaries from |
-| `alloy_version` | `"1.17.0"` | Alloy version to install |
-| `alloy_archive_checksum` | `"sha256:a905..."` | SHA256 checksum from [SHA256SUMS](https://github.com/grafana/alloy/releases) |
+| `alloy_version` | `"1.22.0"` | Alloy version to install |
+| `alloy_archive_checksum` | `"sha256:62d1..."` | SHA256 checksum from [SHA256SUMS](https://github.com/grafana/alloy/releases) |
 | `alloy_keep_last_versions_number` | `3` | Number of release directories to keep |
 | `alloy_service_name` | `"alloy"` | Systemd service name |
 | `alloy_user` | `"alloy"` | Service user (added to `adm` and `systemd-journal` groups) |

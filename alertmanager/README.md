@@ -22,8 +22,8 @@ Variables that are present in [defaults/main.yml](defaults/main.yml):
 | Variable | Default Value | Description |
 |---|---|---|
 | `alertmanager_download_base_url` | `"https://github.com/prometheus/alertmanager/releases/download"`| Base URL to download Alertmanager binaries from |
-| `alertmanager_version` | `"0.32.1"` | Version of alertmanager to install |
-| `alertmanager_archive_checksum` | `"sha256:e3ba4a543111dd4bbf436838385cbf88108f0b128a723e61fe97d3569294ad4d"` | Checksum of the alertmanager archive for verification |
+| `alertmanager_version` | `"0.35.1"` | Version of alertmanager to install |
+| `alertmanager_archive_checksum` | `"sha256:626bb9ae4486e14044705a6d6a0394f2ad8e3bf40df918f18f15b3d3775aa069"` | Checksum of the alertmanager archive for verification |
 | `alertmanager_keep_last_versions_number` | `3` | Number of last versions to keep on the system |
 | `alertmanager_service_name` | `"alertmanager"` | Name of the alertmanager's systemd service |
 | `alertmanager_user` | `"prometheus"` | System user to run alertmanager service |
