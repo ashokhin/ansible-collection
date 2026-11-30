@@ -14,13 +14,13 @@
     home: "/home/{{ alloy_user }}"
     create_home: true
 
-- name: "Add {{ alloy_user }} to adm group for log access"
+- name: Add Alloy user to adm group for log access
   ansible.builtin.user:
     name: "{{ alloy_user }}"
     groups: adm
     append: true
 
-- name: "Add {{ alloy_user }} to systemd-journal group for journal access"
+- name: Add Alloy user to systemd-journal group for journal access
   ansible.builtin.user:
     name: "{{ alloy_user }}"
     groups: systemd-journal

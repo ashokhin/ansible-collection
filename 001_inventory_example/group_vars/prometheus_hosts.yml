@@ -30,7 +30,7 @@ prometheus_config:
 
     - job_name: "am4bot"
       static_configs:
-        - targets: ["{{ airline_manager_web_listen_address}}"]
+        - targets: ["{{ airline_manager_web_listen_address }}"]
 
     - job_name: "node"
       static_configs:

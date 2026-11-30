@@ -53,7 +53,7 @@
     dest: "{{ vuln_scanner_bin_path }}/govulncheck-{{ vuln_scanner_govulncheck_version }}"
     remote_src: true
     mode: "0755"
-  when: _vuln_scanner_govulncheck_install is changed
+  when: _vuln_scanner_govulncheck_install is changed  # noqa: no-handler
 
 - name: Get list of release directories
   ansible.builtin.find:
