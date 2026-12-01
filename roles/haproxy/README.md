@@ -21,7 +21,7 @@ Variables that are present in [defaults/main.yml](defaults/main.yml):
 | `haproxy_service_name` | `"haproxy"` | Name of the HAProxy's systemd service |
 | `haproxy_user` | `"haproxy"` | System user to run HAProxy service |
 | `haproxy_group` | `"haproxy"` | System group to run HAProxy service |
-| `haproxy_files_permissions` | `"0644"` | Permissions for HAProxy config files |
+| `haproxy_files_permissions` | `"0640"` | Permissions for HAProxy config files. The config can hold credentials (for example a `stats` password hash), kept unreadable by other local users |
 | `haproxy_directories_permissions` | `"0755"` | Permissions for HAProxy directories |
 | `haproxy_conf_path` | `"/etc/haproxy/haproxy.cfg"` | Path to HAProxy main configuration file |
 | `haproxy_config_default` | yaml structure | HAProxy main configuration yaml structure described [below](#haproxy-default-configuration) |

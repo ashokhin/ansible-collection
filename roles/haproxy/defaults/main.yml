@@ -5,7 +5,7 @@ haproxy_version: "latest"
 haproxy_service_name: "haproxy"
 haproxy_user: "haproxy"
 haproxy_group: "haproxy"
-haproxy_files_permissions: "0644"
+haproxy_files_permissions: "0640"
 haproxy_directories_permissions: "0755"
 haproxy_conf_path: "/etc/haproxy/haproxy.cfg"
 
