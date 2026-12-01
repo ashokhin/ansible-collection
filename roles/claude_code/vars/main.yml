@@ -1,0 +1,8 @@
+---
+# vars file for claude_code
+claude_code_apt_repo_url: "{{ claude_code_apt_base_url }}/claude-code/apt/{{ claude_code_channel }}"
+claude_code_apt_key_path: "/etc/apt/keyrings/claude-code.asc"
+claude_code_bin: "/usr/bin/claude"
+claude_code_sudoers_path: "/etc/sudoers.d/claude-code"
+claude_code_settings_path: "{{ claude_code_home }}/remote-control-settings.json"
+...

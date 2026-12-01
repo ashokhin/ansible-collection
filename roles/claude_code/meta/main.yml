@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: Andrei Shokhin
+  description: Install Claude Code from the official apt repository and run Remote Control as a systemd service
+  company: Private
+
+  license: MIT
+
+  min_ansible_version: "2.16"
+
+  galaxy_tags: []
+
+dependencies: []
+...

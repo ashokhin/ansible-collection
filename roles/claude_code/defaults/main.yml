@@ -1,0 +1,73 @@
+---
+# defaults file for claude_code
+claude_code_apt_base_url: "https://downloads.claude.ai"
+claude_code_apt_key_url: "{{ claude_code_apt_base_url }}/keys/claude-code.asc"
+# Fingerprint published at https://code.claude.com/docs/en/setup, the role fails if the downloaded key differs.
+claude_code_apt_key_fingerprint: "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
+# Release channel: "stable" (about a week behind, skips releases with major regressions) or "latest".
+claude_code_channel: "stable"
+# "present" installs once, "latest" upgrades on every run.
+claude_code_package_state: "present"
+# Pin an exact package version (for example "2.1.326-1"), empty means whatever the channel offers.
+claude_code_package_version: ""
+
+# Run `claude remote-control` as a systemd service (Remote Control server mode).
+claude_code_service_enabled: true
+claude_code_service_name: "claude-remote"
+# Before the one-time login and trust prompts are done by hand (see README) the service exits with an
+# error and systemd retries every 30 seconds. Use "stopped" for the first run if you prefer it quiet.
+claude_code_service_state: "started"
+# true: the role creates a dedicated system user, its home and the working directory.
+# false: run as an existing user (for example your own account). The role then creates and changes
+# nothing about the user, its groups or home directory, and only checks that claude_code_workdir exists.
+claude_code_manage_user: true
+claude_code_user: "claude"
+claude_code_group: "claude"
+# Groups that give read access to logs. Deliberately no sudo.
+claude_code_extra_groups:
+  - adm
+  - systemd-journal
+claude_code_home: "/var/lib/claude"
+# Working directory of the sessions. Must not be the home directory, trust is never saved there.
+claude_code_workdir: "{{ claude_code_home }}/workspace"
+claude_code_directories_permissions: "0750"
+claude_code_files_permissions: "0640"
+
+# Title of the session in the claude.ai/code list.
+claude_code_session_name: "{{ ansible_facts.hostname }}"
+# same-dir, worktree or session (see `claude remote-control --help`).
+claude_code_spawn: "same-dir"
+claude_code_capacity: 4
+claude_code_permission_mode: "default"
+# Server mode redraws its status screen about twice a second and systemd writes every frame to the journal.
+# Lines matching these regular expressions are dropped (LogFilterPatterns, systemd 253+), everything else is kept.
+# Set to [] to keep the full output.
+claude_code_log_filter_patterns:
+  - 'Capacity: [0-9]+/[0-9]+'
+  - 'Continue coding in the Claude mobile app'
+  - 'Or ask Claude to work in this folder'
+  - 'space to show QR code'
+  # Redraw frames carry terminal escape codes (ESC), journald shows them as "[NB blob data]".
+  - '\x1b'
+# Block privilege escalation (sudo, setuid binaries) for the service and everything it starts.
+# Set to false only if sessions must run sudo. Group membership is not affected: members of the
+# docker group stay root-equivalent either way.
+claude_code_no_new_privileges: true
+# Filesystem and kernel sandbox of the unit (ProtectSystem=strict with write access to claude_code_home only,
+# PrivateDevices, ProtectKernel* and so on). It also applies to commands run through sudo: the system stays
+# read-only for them. Set to false, together with claude_code_no_new_privileges: false, for full system access.
+claude_code_sandbox: true
+# systemd units the service user may restart with "sudo /usr/bin/systemctl restart <unit>", without a
+# password. Nothing else is allowed. Requires claude_code_no_new_privileges: false.
+# Only for the dedicated user (claude_code_manage_user: true). An empty list removes the sudoers file.
+claude_code_sudo_restart_units: []
+# Local file on the control node installed as the user's global ~/.claude/CLAUDE.md, empty means none.
+claude_code_global_memory_src: ""
+# Git repositories cloned into claude_code_workdir, each item has "repo" (URL) and "name" (directory).
+# Existing clones are never updated, so work in progress is not touched.
+claude_code_repositories: []
+# Extra flags appended to `claude remote-control`.
+claude_code_extra_args: []
+# Settings written to a JSON file and passed with `--settings`. Empty means no file.
+claude_code_settings: {}
+...

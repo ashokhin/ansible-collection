@@ -5,7 +5,7 @@ version: 1.0.0
 readme: README.md
 authors:
   - Andrei Shokhin
-description: Roles for a monitoring stack (Prometheus, Grafana, Loki, Alloy), Docker, HAProxy and a vulnerability scanner
+description: Roles for a monitoring stack (Prometheus, Grafana, Loki, Alloy), Docker, HAProxy, a vulnerability scanner and Claude Code
 license:
   - MIT
 repository: https://github.com/ashokhin/ansible-collection

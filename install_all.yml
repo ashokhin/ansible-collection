@@ -48,4 +48,9 @@
   hosts: haproxy_hosts
   roles:
     - role: haproxy
+
+- name: Claude Code role
+  hosts: claude_code_hosts
+  roles:
+    - role: claude_code
 ...

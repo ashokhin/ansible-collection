@@ -1,0 +1,13 @@
+---
+# handlers file for claude_code
+- name: Reload systemd and restart Claude Code service
+  ansible.builtin.systemd_service:
+    name: "{{ claude_code_service_name }}"
+    daemon_reload: true
+    state: restarted
+  when:
+    - claude_code_service_enabled | bool
+    - claude_code_service_state == "started"
+  listen:
+    - "restart claude_code"
+...

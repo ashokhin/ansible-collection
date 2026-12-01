@@ -1,0 +1,144 @@
+---
+- name: "Create system group {{ claude_code_group }}"
+  ansible.builtin.group:
+    name: "{{ claude_code_group }}"
+    system: true
+    state: present
+  when: claude_code_manage_user | bool
+
+- name: "Create system user {{ claude_code_user }}"
+  ansible.builtin.user:
+    name: "{{ claude_code_user }}"
+    system: true
+    shell: "/usr/sbin/nologin"
+    group: "{{ claude_code_group }}"
+    groups: "{{ claude_code_extra_groups }}"
+    append: true
+    home: "{{ claude_code_home }}"
+    create_home: true
+  when: claude_code_manage_user | bool
+
+- name: Create Claude Code folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_group }}"
+    mode: "{{ claude_code_directories_permissions }}"
+  loop:
+    - "{{ claude_code_home }}"
+    - "{{ claude_code_workdir }}"
+  when: claude_code_manage_user | bool
+
+- name: Check that the working directory of an existing user is present
+  ansible.builtin.stat:
+    path: "{{ claude_code_workdir }}"
+  register: _claude_code_workdir_stat
+  when: not (claude_code_manage_user | bool)
+
+- name: Fail if the working directory of an existing user is missing
+  ansible.builtin.assert:
+    that: _claude_code_workdir_stat.stat.isdir | default(false)
+    fail_msg: "claude_code_workdir {{ claude_code_workdir }} does not exist, the role does not create it for an existing user"
+    quiet: true
+  when: not (claude_code_manage_user | bool)
+
+- name: Check that restart permissions are consistent with the other settings
+  ansible.builtin.assert:
+    that:
+      - claude_code_manage_user | bool
+      - not (claude_code_no_new_privileges | bool)
+      - claude_code_sudo_restart_units | select('match', '^[A-Za-z0-9@_.-]+$') | length == claude_code_sudo_restart_units | length
+    fail_msg: >-
+      claude_code_sudo_restart_units needs claude_code_manage_user: true,
+      claude_code_no_new_privileges: false and plain unit names without spaces or wildcards
+    quiet: true
+  when: claude_code_sudo_restart_units | length > 0
+
+- name: Allow the service user to restart the listed units
+  ansible.builtin.template:
+    src: claude-code.sudoers.j2
+    dest: "{{ claude_code_sudoers_path }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+  when: claude_code_sudo_restart_units | length > 0
+
+- name: Remove the sudoers file when no units are listed
+  ansible.builtin.file:
+    path: "{{ claude_code_sudoers_path }}"
+    state: absent
+  when: claude_code_sudo_restart_units | length == 0
+
+- name: Install the global memory file
+  when: claude_code_global_memory_src | length > 0
+  block:
+    - name: Create the Claude Code configuration directory
+      ansible.builtin.file:
+        path: "{{ claude_code_home }}/.claude"
+        state: directory
+        owner: "{{ claude_code_user }}"
+        group: "{{ claude_code_group }}"
+        mode: "0700"
+
+    - name: Copy CLAUDE.md
+      ansible.builtin.copy:
+        src: "{{ claude_code_global_memory_src }}"
+        dest: "{{ claude_code_home }}/.claude/CLAUDE.md"
+        owner: "{{ claude_code_user }}"
+        group: "{{ claude_code_group }}"
+        mode: "{{ claude_code_files_permissions }}"
+
+- name: Clone repositories into the working directory
+  when: claude_code_repositories | length > 0
+  block:
+    - name: Install git and acl
+      ansible.builtin.apt:
+        name:
+          - git
+          # Needed to run tasks as an unprivileged user over a non-root connection.
+          - acl
+        state: present
+
+    # Existing clones are deliberately left alone, so no version is pinned.
+    - name: Clone missing repositories  # noqa: latest[git]
+      ansible.builtin.git:
+        repo: "{{ item.repo }}"
+        dest: "{{ claude_code_workdir }}/{{ item.name }}"
+        update: false
+      become: true
+      become_user: "{{ claude_code_user }}"
+      loop: "{{ claude_code_repositories }}"
+
+- name: Create the Remote Control settings file
+  ansible.builtin.copy:
+    content: "{{ claude_code_settings | to_nice_json }}\n"
+    dest: "{{ claude_code_settings_path }}"
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_group }}"
+    mode: "{{ claude_code_files_permissions }}"
+  when: claude_code_settings | length > 0
+  notify:
+    - "restart claude_code"
+
+- name: Install Claude Code systemd service
+  ansible.builtin.template:
+    src: claude-remote.service.j2
+    dest: "/etc/systemd/system/{{ claude_code_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - "restart claude_code"
+
+- name: Flush handlers before managing the service
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the Claude Code service
+  ansible.builtin.systemd_service:
+    name: "{{ claude_code_service_name }}"
+    daemon_reload: true
+    enabled: true
+    state: "{{ claude_code_service_state }}"
+...

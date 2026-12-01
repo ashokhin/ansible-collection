@@ -1,0 +1,5 @@
+{{ ansible_managed | comment }}
+
+{% for unit in claude_code_sudo_restart_units %}
+{{ claude_code_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart {{ unit }}
+{% endfor %}

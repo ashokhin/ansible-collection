@@ -11,6 +11,7 @@ Lightweight Ansible Collection providing reusable roles for installation and con
 - Loki
 - Alloy
 - Vulnerability scanner (Trivy, govulncheck)
+- Claude Code (apt package and a Remote Control systemd service)
 
 
 ## Contents
@@ -24,6 +25,7 @@ Lightweight Ansible Collection providing reusable roles for installation and con
     - `haproxy`: install and manage HAProxy proxy server
     - `loki`: install and manage Grafana Loki log storage
     - `alloy`: install and manage Grafana Alloy telemetry collector (ships logs to Loki)
+    - `claude_code`: install Claude Code from the official apt repository and run Remote Control as a systemd service
     - `vuln_scanner`: daily vulnerability scan exported as Prometheus metrics via node_exporter
 
 
@@ -74,6 +76,7 @@ Check for details in each role's README below:
 - [roles/loki/README.md](roles/loki/README.md)
 - [roles/alloy/README.md](roles/alloy/README.md)
 - [roles/vuln_scanner/README.md](roles/vuln_scanner/README.md)
+- [roles/claude_code/README.md](roles/claude_code/README.md)
 
 
 ## Contributing

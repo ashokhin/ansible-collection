@@ -25,5 +25,8 @@
 [alloy_hosts]
 192.168.1.2
 
+[claude_code_hosts]
+192.168.1.2
+
 [docker_hosts:children]
 airline_manager_hosts
