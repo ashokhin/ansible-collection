@@ -17,6 +17,7 @@ Per-vulnerability details go to the journal (`journalctl -u vuln-scanner`).
 
 | Variable | Default | Description |
 |---|---|---|
+| `vuln_scanner_state` | `"present"` | `"present"` installs the scanner, `"absent"` removes it |
 | `vuln_scanner_trivy_download_base_url` | `"https://github.com/aquasecurity/trivy/releases/download"` | Base URL to download Trivy from |
 | `vuln_scanner_trivy_version` | `"0.76.2"` | Trivy version to install |
 | `vuln_scanner_trivy_archive_checksum` | `"sha256:bc0f..."` | SHA256 of the Trivy archive, from the release `trivy_<version>_checksums.txt` |
@@ -42,6 +43,13 @@ Per-vulnerability details go to the journal (`journalctl -u vuln-scanner`).
 | `vuln_scanner_govulncheck_version` | `"v1.10.0"` | govulncheck version to install |
 | `vuln_scanner_go_bin` | `"/usr/local/go/bin/go"` | Go binary used to install govulncheck and load modules |
 | `vuln_scanner_apt_update` | `true` | Refresh apt indexes before counting pending updates |
+
+## Removal
+
+Set `vuln_scanner_state: "absent"` and run the playbook again. The role stops and deletes the systemd units, the metrics file and `vuln_scanner_base_path`.
+The `jq` package and the textfile collector directory are kept.
+
+The alert rules belong to the `prometheus` role: add `vulnerabilities.yml` to `prometheus_alert_rules_absent` and run its playbook.
 
 ## Metrics
 

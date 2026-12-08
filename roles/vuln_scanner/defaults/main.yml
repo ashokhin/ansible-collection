@@ -1,5 +1,7 @@
 ---
 # defaults file for vuln_scanner
+# "present" installs the scanner, "absent" removes it with its metrics and installation directory.
+vuln_scanner_state: "present"
 vuln_scanner_trivy_download_base_url: "https://github.com/aquasecurity/trivy/releases/download"
 vuln_scanner_trivy_version: "0.76.2"
 vuln_scanner_trivy_archive_checksum: "sha256:bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"

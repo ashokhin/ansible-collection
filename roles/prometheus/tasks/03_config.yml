@@ -17,6 +17,15 @@
     group: "{{ prometheus_group }}"
     mode: "{{ prometheus_files_permissions }}"
   loop: "{{ lookup('ansible.builtin.fileglob', 'files/alert_rules/*', wantlist=True) }}"
+  when: item | basename not in prometheus_alert_rules_absent
+  notify:
+    - "reload prometheus"
+
+- name: Remove disabled Prometheus alert rules
+  ansible.builtin.file:
+    path: "{{ prometheus_alert_rules_path }}/{{ item }}"
+    state: absent
+  loop: "{{ prometheus_alert_rules_absent }}"
   notify:
     - "reload prometheus"
 ...

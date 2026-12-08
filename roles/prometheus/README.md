@@ -35,6 +35,7 @@ Variables that are present in [defaults/main.yml](defaults/main.yml):
 | `prometheus_conf_path` | `"{{ prometheus_base_path }}/conf"` | Path to store Prometheus configuration files |
 | `prometheus_data_path` | `"{{ prometheus_base_path }}/data"` | Path to store Prometheus data |
 | `prometheus_alert_rules_path` | `"{{ prometheus_conf_path }}/alert_rules"` | Path to store Prometheus alert rules |
+| `prometheus_alert_rules_absent` | `[]` | Alert rule files from `files/alert_rules` to remove from the host and not deploy |
 | `prometheus_tsdb_retention_time` | `"365d"` | TSDB data retention period |
 | `prometheus_web_listen_port` | `"9090"` | Port for Prometheus web interface |
 | `prometheus_web_listen_address` | `"0.0.0.0:{{ prometheus_web_listen_port }}"` | Address for Prometheus web interface |
