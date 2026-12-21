@@ -31,14 +31,23 @@ The service runs as a dedicated system user without sudo. The user is a member o
 | `claude_code_workdir` | `"{{ claude_code_home }}/workspace"` | Working directory of the sessions, must not be the home directory |
 | `claude_code_directories_permissions` | `"0750"` | Directory permissions |
 | `claude_code_files_permissions` | `"0640"` | File permissions |
+| `claude_code_umask` | `"0002"` | `UMask` of the unit. Keep it a quoted string: an unquoted `0022` is read by YAML as the number 18 and systemd rejects it. `0002` makes new files group writable, which shared repositories need |
+| `claude_code_allowed_dirs` | `[]` | List of extra absolute paths the sandbox may write to (added to `ReadWritePaths` next to `claude_code_home`), for example `[/srv/git-share]`. Every path must exist, otherwise the unit fails to start |
+| `claude_code_shared_group` | `""` | Group shared with human accounts. The role creates it and adds the service user. Needs `claude_code_manage_user: true` |
+| `claude_code_shared_group_members` | `[]` | Existing accounts added to the shared group. The role fails if one does not exist, it never creates users |
+| `claude_code_shared_dir` | `""` | Directory shared through the group: `root:<shared group>`, setgid and a default group ACL, so new files are group writable whatever the umask. Added to `ReadWritePaths` automatically |
+| `claude_code_shared_dir_mode` | `"2770"` | Mode of the shared directory |
+| `claude_code_git_safe_directories` | `[]` | Absolute paths trusted in the service user's global git config (`safe.directory`), so git does not refuse repositories owned by another account |
+| `claude_code_git_safe_roots` | `[]` | Directories whose direct subdirectories with a git repository are trusted too, scanned on every run |
 | `claude_code_session_name` | `"{{ ansible_facts.hostname }}"` | Session title in the claude.ai/code list |
 | `claude_code_spawn` | `"same-dir"` | `same-dir`, `worktree` or `session` |
 | `claude_code_capacity` | `4` | Maximum number of concurrent sessions |
 | `claude_code_permission_mode` | `"default"` | Starting permission mode |
 | `claude_code_log_filter_patterns` | status screen patterns | Regular expressions of repeating status lines dropped from the journal (`LogFilterPatterns`, systemd 253+). `[]` keeps everything |
 | `claude_code_no_new_privileges` | `true` | `NoNewPrivileges` for the unit. Blocks sudo for sessions. Does not remove group privileges such as `docker` |
-| `claude_code_sandbox` | `true` | Sandbox of the unit (`ProtectSystem=strict`, `PrivateDevices`, `ProtectKernel*` and so on). It restricts `sudo` commands too |
-| `claude_code_sudo_restart_units` | `[]` | Units the dedicated user may restart through `sudo`, nothing else is allowed |
+| `claude_code_sandbox` | `true` | Sandbox of the unit (`ProtectSystem=strict` with write access to the home directory and `claude_code_allowed_dirs` only, `PrivateDevices`, `ProtectKernel*` and so on). It restricts `sudo` commands too |
+| `claude_code_sudo_restart_units` | `[]` | Units the dedicated user may restart through `sudo`, nothing else is allowed. The same units get exact `permissions.allow` rules in the user's `~/.claude/settings.json`, so restarts run without a prompt |
+| `claude_code_user_settings` | `{}` | Content of the dedicated user's `~/.claude/settings.json`, for example `{theme: auto}`. The role owns the whole file, so list every key you need. Not allowed together with `claude_code_manage_user: false` |
 | `claude_code_global_memory_src` | `""` | File on the control node installed as the user's `~/.claude/CLAUDE.md` |
 | `claude_code_repositories` | `[]` | Repositories (`repo`, `name`) cloned into the working directory, never updated afterwards |
 | `claude_code_extra_args` | `[]` | Extra flags for `claude remote-control` |
@@ -60,6 +69,26 @@ claude_code_repositories:
 ```
 
 The allowed command is exactly `sudo /usr/bin/systemctl restart <unit>`, one unit per call. Do not add the user to the `docker` group and do not allow `ansible-playbook`, editors or pagers through `sudo`: each of them gives full root access. Check that secrets on the host are not world readable.
+
+## Working in the same repositories as a human account
+
+Keep the repositories in a directory that both you and the service user reach through a shared group, instead of opening your home directory:
+
+```yaml
+claude_code_shared_group: "gitshare"
+claude_code_shared_group_members:
+  - youruser
+claude_code_shared_dir: "/srv/git-share"
+claude_code_git_safe_roots:
+  - "/srv/git-share/youruser"
+```
+
+- The role creates the group, adds the service user and the listed members, creates the directory and sets the default ACL. The directory is added to `ReadWritePaths`, so the sandbox lets the service write there.
+- Group membership applies to a new process only: log in again yourself, and the role restarts the service, which gives it the group.
+- Existing contents of the directory are not touched. Apply the group ACL to them once: `setfacl -R -m g::rwX /srv/git-share`. Make the repositories belong to your account and the shared group (`chown -R youruser:gitshare`), otherwise git on your side may report dubious ownership.
+- git older than 2.46 has no wildcard for `safe.directory`, so the role lists each repository found in `claude_code_git_safe_roots`. A new clone is trusted on the next run, or add it by hand with `git config --global --add safe.directory <path>` as the service user.
+- Anyone who writes to these repositories can also change `.git/hooks`, which later run under the account that uses git there. Share only repositories you accept that for.
+- The role needs the collections `community.general` (8.1 or newer) and `ansible.posix`, both declared in `galaxy.yml`.
 
 ## Running as your own account
 

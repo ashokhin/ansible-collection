@@ -11,6 +11,7 @@ StartLimitIntervalSec=0
 [Service]
 User={{ claude_code_user }}
 Group={{ claude_code_group }}
+UMask={{ claude_code_umask }}
 WorkingDirectory={{ claude_code_workdir }}
 Environment=HOME={{ claude_code_home }}
 Restart=always
@@ -36,7 +37,7 @@ ProtectControlGroups=true
 ProtectKernelModules=true
 ProtectKernelTunables=true
 ProtectSystem=strict
-ReadWritePaths={{ claude_code_home }}
+ReadWritePaths={{ claude_code_writable_paths | join(' ') }}
 RemoveIPC=true
 RestrictSUIDSGID=true
 {% endif %}

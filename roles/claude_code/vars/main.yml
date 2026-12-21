@@ -3,6 +3,22 @@
 claude_code_apt_repo_url: "{{ claude_code_apt_base_url }}/claude-code/apt/{{ claude_code_channel }}"
 claude_code_apt_key_path: "/etc/apt/keyrings/claude-code.asc"
 claude_code_bin: "/usr/bin/claude"
+claude_code_systemctl_bin: "/usr/bin/systemctl"
+claude_code_user_groups: >-
+  {{ claude_code_extra_groups + ([claude_code_shared_group] if claude_code_shared_group | length > 0 else []) }}
+claude_code_writable_paths: >-
+  {{ ([claude_code_home] + claude_code_allowed_dirs
+      + ([claude_code_shared_dir] if claude_code_shared_dir | length > 0 else [])) | unique }}
+# True when any of the shared group, shared directory or git trust settings is used.
+claude_code_shared_enabled: >-
+  {{ claude_code_shared_group | length > 0 or claude_code_shared_dir | length > 0
+     or claude_code_shared_group_members | length > 0
+     or claude_code_git_safe_directories | length > 0 or claude_code_git_safe_roots | length > 0 }}
+claude_code_user_settings_path: "{{ claude_code_home }}/.claude/settings.json"
+# The role owns the user's global settings file only for the dedicated user and only when there is something to write.
+claude_code_manage_user_settings: >-
+  {{ (claude_code_manage_user | bool)
+     and (claude_code_sudo_restart_units | length > 0 or claude_code_user_settings | length > 0) }}
 claude_code_sudoers_path: "/etc/sudoers.d/claude-code"
 claude_code_settings_path: "{{ claude_code_home }}/remote-control-settings.json"
 ...

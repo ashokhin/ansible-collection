@@ -6,13 +6,35 @@
     state: present
   when: claude_code_manage_user | bool
 
+- name: Check that the shared group settings are consistent
+  ansible.builtin.assert:
+    that:
+      - claude_code_manage_user | bool
+      - claude_code_shared_group | length > 0 or (claude_code_shared_dir | length == 0 and claude_code_shared_group_members | length == 0)
+      - claude_code_shared_group != claude_code_group or claude_code_shared_group | length == 0
+      - claude_code_shared_dir | length == 0 or claude_code_shared_dir is match('^/[^ ]+$')
+      - (claude_code_git_safe_directories + claude_code_git_safe_roots) | select('match', '^/[^ ]+$') | length
+        == (claude_code_git_safe_directories + claude_code_git_safe_roots) | length
+    fail_msg: >-
+      The shared group, shared directory and git trust settings need claude_code_manage_user: true,
+      claude_code_shared_group (different from claude_code_group) for the directory and the members,
+      and absolute paths without spaces
+    quiet: true
+  when: claude_code_shared_enabled | bool
+
+- name: "Create the shared group {{ claude_code_shared_group }}"
+  ansible.builtin.group:
+    name: "{{ claude_code_shared_group }}"
+    state: present
+  when: claude_code_shared_group | length > 0
+
 - name: "Create system user {{ claude_code_user }}"
   ansible.builtin.user:
     name: "{{ claude_code_user }}"
     system: true
     shell: "/usr/sbin/nologin"
     group: "{{ claude_code_group }}"
-    groups: "{{ claude_code_extra_groups }}"
+    groups: "{{ claude_code_user_groups }}"
     append: true
     home: "{{ claude_code_home }}"
     create_home: true
@@ -30,6 +52,79 @@
     - "{{ claude_code_workdir }}"
   when: claude_code_manage_user | bool
 
+- name: Read the account database
+  ansible.builtin.getent:
+    database: passwd
+  when: claude_code_shared_group_members | length > 0
+
+- name: Check that the members of the shared group exist
+  ansible.builtin.assert:
+    that: item in ansible_facts.getent_passwd
+    fail_msg: "{{ item }} from claude_code_shared_group_members does not exist, the role does not create users"
+    quiet: true
+  loop: "{{ claude_code_shared_group_members }}"
+
+- name: "Add the members to the shared group {{ claude_code_shared_group }}"
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: "{{ claude_code_shared_group }}"
+    append: true
+  loop: "{{ claude_code_shared_group_members }}"
+
+- name: Install acl and git for the shared directory and the git trust settings
+  ansible.builtin.apt:
+    name:
+      - acl
+      - git
+    state: present
+  when: claude_code_shared_enabled | bool
+
+- name: Create the shared directory
+  ansible.builtin.file:
+    path: "{{ claude_code_shared_dir }}"
+    state: directory
+    owner: root
+    group: "{{ claude_code_shared_group }}"
+    mode: "{{ claude_code_shared_dir_mode }}"
+  when: claude_code_shared_dir | length > 0
+
+# The ACL is applied to the directory itself and inherited by everything created in it afterwards.
+- name: Make new files in the shared directory group writable
+  ansible.posix.acl:
+    path: "{{ claude_code_shared_dir }}"
+    etype: group
+    permissions: rwX
+    default: true
+    state: present
+  when: claude_code_shared_dir | length > 0
+
+- name: Find git repositories in the trusted roots
+  ansible.builtin.find:
+    paths: "{{ claude_code_git_safe_roots }}"
+    patterns: ".git"
+    file_type: any
+    hidden: true
+    recurse: true
+    depth: 2
+  register: _claude_code_git_found
+  when: claude_code_git_safe_roots | length > 0
+
+# git older than 2.46 has no wildcard for safe.directory, so every repository is listed by its path.
+- name: Trust the shared repositories in the git config of the service user
+  community.general.git_config:
+    name: safe.directory
+    value: "{{ item }}"
+    scope: global
+    add_mode: add
+  environment:
+    GIT_CONFIG_GLOBAL: "{{ claude_code_home }}/.gitconfig"
+  become: true
+  become_user: "{{ claude_code_user }}"
+  loop: >-
+    {{ (claude_code_git_safe_directories
+        + (_claude_code_git_found.files | default([]) | map(attribute='path') | map('dirname') | list))
+       | unique }}
+
 - name: Check that the working directory of an existing user is present
   ansible.builtin.stat:
     path: "{{ claude_code_workdir }}"
@@ -42,6 +137,24 @@
     fail_msg: "claude_code_workdir {{ claude_code_workdir }} does not exist, the role does not create it for an existing user"
     quiet: true
   when: not (claude_code_manage_user | bool)
+
+- name: Check that the extra writable paths are a list of absolute paths
+  ansible.builtin.assert:
+    that:
+      - claude_code_allowed_dirs is sequence
+      - claude_code_allowed_dirs is not string
+      - claude_code_allowed_dirs | select('match', '^/[^ ]*$') | length == claude_code_allowed_dirs | length
+    fail_msg: "claude_code_allowed_dirs must be a list of absolute paths without spaces, for example [/srv/git-share]"
+    quiet: true
+
+- name: Check that global settings are only managed for the dedicated user
+  ansible.builtin.assert:
+    that: claude_code_manage_user | bool
+    fail_msg: >-
+      claude_code_user_settings needs claude_code_manage_user: true, the role does not overwrite
+      the settings of an existing account
+    quiet: true
+  when: claude_code_user_settings | length > 0
 
 - name: Check that restart permissions are consistent with the other settings
   ansible.builtin.assert:
@@ -71,17 +184,39 @@
     state: absent
   when: claude_code_sudo_restart_units | length == 0
 
+- name: Create the Claude Code configuration directory
+  ansible.builtin.file:
+    path: "{{ claude_code_home }}/.claude"
+    state: directory
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_group }}"
+    mode: "0700"
+  when: claude_code_global_memory_src | length > 0 or claude_code_manage_user_settings | bool
+
+# Permission rules for the restart units are generated from claude_code_sudo_restart_units, so the sudoers
+# file and the rules that skip the permission prompt cannot drift apart. The rules match the exact commands.
+- name: Install the global Claude Code settings
+  ansible.builtin.copy:
+    content: "{{ _claude_code_user_settings | to_nice_json }}\n"
+    dest: "{{ claude_code_user_settings_path }}"
+    owner: "{{ claude_code_user }}"
+    group: "{{ claude_code_group }}"
+    mode: "{{ claude_code_files_permissions }}"
+  vars:
+    _claude_code_restart_rules: >-
+      {{ claude_code_sudo_restart_units
+         | map('regex_replace', '^', 'Bash(sudo ' ~ claude_code_systemctl_bin ~ ' restart ')
+         | map('regex_replace', '$', ')')
+         | list }}
+    _claude_code_user_settings: >-
+      {{ claude_code_user_settings
+         | combine({'permissions': {'allow': _claude_code_restart_rules}} if _claude_code_restart_rules | length > 0 else {},
+                   recursive=True, list_merge='append') }}
+  when: claude_code_manage_user_settings | bool
+
 - name: Install the global memory file
   when: claude_code_global_memory_src | length > 0
   block:
-    - name: Create the Claude Code configuration directory
-      ansible.builtin.file:
-        path: "{{ claude_code_home }}/.claude"
-        state: directory
-        owner: "{{ claude_code_user }}"
-        group: "{{ claude_code_group }}"
-        mode: "0700"
-
     - name: Copy CLAUDE.md
       ansible.builtin.copy:
         src: "{{ claude_code_global_memory_src }}"
