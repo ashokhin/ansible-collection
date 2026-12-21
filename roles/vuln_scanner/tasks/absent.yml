@@ -1,0 +1,32 @@
+---
+# remove vuln_scanner
+- name: Check installed systemd units
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ vuln_scanner_service_name }}.{{ item }}"
+  loop:
+    - timer
+    - service
+  register: _vuln_scanner_stat_units
+
+- name: Stop and disable installed units
+  ansible.builtin.systemd_service:
+    name: "{{ vuln_scanner_service_name }}.{{ item.item }}"
+    state: stopped
+    enabled: "{{ false if item.item == 'timer' else omit }}"
+  loop: "{{ _vuln_scanner_stat_units.results | selectattr('stat.exists') }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+# The metrics file has to go too, otherwise node_exporter keeps serving the last results.
+- name: Remove units, metrics file and installation directory
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ vuln_scanner_service_name }}.timer"
+    - "/etc/systemd/system/{{ vuln_scanner_service_name }}.service"
+    - "{{ vuln_scanner_metrics_file }}"
+    - "{{ vuln_scanner_base_path }}"
+  notify:
+    - "reload vuln_scanner systemd"
+...

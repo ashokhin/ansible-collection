@@ -1,0 +1,56 @@
+---
+- name: Docker role
+  hosts: docker_hosts
+  roles:
+    - role: docker
+
+# - name: Airline Manager role
+#   hosts: airline_manager_hosts
+#   roles:
+#     - role: airline_manager
+
+- name: Alertmanager role
+  hosts: alertmanager_hosts
+  roles:
+    - role: alertmanager
+
+- name: Prometheus role
+  hosts: prometheus_hosts
+  roles:
+    - role: prometheus
+
+- name: Node Exporter role
+  hosts: node_exporter_hosts
+  roles:
+    - role: node_exporter
+
+- name: Loki role
+  hosts: loki_hosts
+  roles:
+    - role: loki
+
+- name: Alloy role
+  hosts: alloy_hosts
+  roles:
+    - role: alloy
+
+- name: Vulnerability scanner role
+  hosts: vuln_scanner_hosts
+  roles:
+    - role: vuln_scanner
+
+- name: Grafana role
+  hosts: grafana_hosts
+  roles:
+    - role: grafana
+
+- name: HAProxy role
+  hosts: haproxy_hosts
+  roles:
+    - role: haproxy
+
+- name: Claude Code role
+  hosts: claude_code_hosts
+  roles:
+    - role: claude_code
+...

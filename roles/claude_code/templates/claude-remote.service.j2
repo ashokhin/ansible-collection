@@ -1,0 +1,45 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=Claude Code Remote Control
+Documentation=https://code.claude.com/docs/en/remote-control
+After=network-online.target
+Wants=network-online.target
+# Server mode exits after a long network outage, keep retrying forever.
+StartLimitIntervalSec=0
+
+[Service]
+User={{ claude_code_user }}
+Group={{ claude_code_group }}
+WorkingDirectory={{ claude_code_workdir }}
+Environment=HOME={{ claude_code_home }}
+Restart=always
+RestartSec=30
+ExecStart={{ claude_code_bin }} remote-control \
+  --name "{{ claude_code_session_name }}" \
+  --spawn {{ claude_code_spawn }} \
+  --capacity {{ claude_code_capacity }} \
+  --permission-mode {{ claude_code_permission_mode }}{% if claude_code_settings | length > 0 %} \
+  --settings "{{ claude_code_settings_path }}"{% endif %}{% for arg in claude_code_extra_args %} \
+  {{ arg }}{% endfor %}
+
+{% if claude_code_log_filter_patterns | length > 0 %}
+LogFilterPatterns=~{{ claude_code_log_filter_patterns | join('|') }}
+{% endif %}
+
+NoNewPrivileges={{ claude_code_no_new_privileges | bool | lower }}
+{% if claude_code_sandbox | bool %}
+LockPersonality=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadWritePaths={{ claude_code_home }}
+RemoveIPC=true
+RestrictSUIDSGID=true
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

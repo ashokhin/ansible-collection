@@ -1,0 +1,15 @@
+---
+# tasks file for vuln_scanner
+- name: Check requested state
+  ansible.builtin.assert:
+    that:
+      - vuln_scanner_state in ['present', 'absent']
+    fail_msg: "vuln_scanner_state must be 'present' or 'absent', got '{{ vuln_scanner_state }}'"
+  tags:
+    - always
+
+- name: "Apply state: {{ vuln_scanner_state }}"
+  ansible.builtin.include_tasks: "{{ vuln_scanner_state }}.yml"
+  tags:
+    - always
+...

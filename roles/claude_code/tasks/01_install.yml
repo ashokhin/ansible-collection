@@ -1,0 +1,77 @@
+---
+- name: Install packages required to add the repository
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create apt keyrings directory
+  ansible.builtin.file:
+    path: "{{ claude_code_apt_key_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the Claude Code signing key
+  ansible.builtin.get_url:
+    url: "{{ claude_code_apt_key_url }}"
+    dest: "{{ claude_code_apt_key_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Check that the signing key is present
+  ansible.builtin.stat:
+    path: "{{ claude_code_apt_key_path }}"
+  register: _claude_code_key_stat
+
+- name: Read the fingerprints of the downloaded key
+  ansible.builtin.command: "gpg --show-keys --with-colons {{ claude_code_apt_key_path }}"
+  register: _claude_code_key_info
+  changed_when: false
+  check_mode: false
+  when: _claude_code_key_stat.stat.exists
+
+- name: Verify the signing key fingerprint
+  ansible.builtin.assert:
+    that:
+      - claude_code_apt_key_fingerprint in (_claude_code_key_info.stdout_lines | select('match', '^fpr:') | map('split', ':') | map(attribute=9) | list)
+    fail_msg: "The key from {{ claude_code_apt_key_url }} does not have the expected fingerprint {{ claude_code_apt_key_fingerprint }}"
+    quiet: true
+  when: _claude_code_key_stat.stat.exists
+
+- name: Add the Claude Code apt repository
+  ansible.builtin.deb822_repository:
+    name: claude-code
+    types: deb
+    uris: "{{ claude_code_apt_repo_url }}"
+    suites: "{{ claude_code_channel }}"
+    components: main
+    signed_by: "{{ claude_code_apt_key_path }}"
+    state: present
+  register: _claude_code_repo
+
+- name: Gather installed packages
+  ansible.builtin.package_facts:
+    manager: apt
+
+# The cache_valid_time of the earlier apt calls would treat the cache as fresh,
+# so a new repository (or a first install after a failed run) must force an index refresh.
+- name: Refresh apt indexes when the repository is new or the package is not installed yet
+  ansible.builtin.apt:
+    update_cache: true
+  when: _claude_code_repo is changed or 'claude-code' not in ansible_facts.packages  # noqa: no-handler
+
+- name: Install Claude Code package
+  ansible.builtin.apt:
+    name: "claude-code{{ '=' + claude_code_package_version if claude_code_package_version else '' }}"
+    state: "{{ claude_code_package_state }}"
+  # In check mode the index refresh does not run, so a missing package cannot be resolved.
+  when: not (ansible_check_mode and 'claude-code' not in ansible_facts.packages)
+  notify:
+    - "restart claude_code"
+...

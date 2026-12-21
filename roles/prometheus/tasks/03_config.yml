@@ -1,0 +1,31 @@
+---
+- name: Create Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ prometheus_conf_path }}/prometheus.yml"
+    owner: "{{ prometheus_user }}"
+    group: "{{ prometheus_group }}"
+    mode: "{{ prometheus_files_permissions }}"
+  notify:
+    - "restart prometheus"
+
+- name: Create Prometheus alert rules
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ prometheus_alert_rules_path }}/"
+    owner: "{{ prometheus_user }}"
+    group: "{{ prometheus_group }}"
+    mode: "{{ prometheus_files_permissions }}"
+  loop: "{{ lookup('ansible.builtin.fileglob', 'files/alert_rules/*', wantlist=True) }}"
+  when: item | basename not in prometheus_alert_rules_absent
+  notify:
+    - "reload prometheus"
+
+- name: Remove disabled Prometheus alert rules
+  ansible.builtin.file:
+    path: "{{ prometheus_alert_rules_path }}/{{ item }}"
+    state: absent
+  loop: "{{ prometheus_alert_rules_absent }}"
+  notify:
+    - "reload prometheus"
+...

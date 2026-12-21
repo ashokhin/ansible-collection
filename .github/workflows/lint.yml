@@ -1,0 +1,21 @@
+---
+name: lint
+on:
+  push:
+  pull_request:
+jobs:
+  ansible-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ansible ansible-lint
+      - run: ansible-galaxy collection install community.general ansible.posix
+      - run: ansible-lint
+      - name: Syntax check playbooks
+        run: |
+          for pb in install_*.yml; do
+            ansible-playbook -i 001_inventory_example --syntax-check "$pb"
+          done

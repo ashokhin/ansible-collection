@@ -1,0 +1,12 @@
+---
+exclude_paths:
+  - .git/
+  - .vscode/
+  # Prometheus rule files are not Ansible content, long PromQL expressions are expected.
+  - roles/prometheus/files/alert_rules/
+skip_list:
+  # galaxy-init boilerplate comments in meta/main.yml
+  - yaml[comments-indentation]
+  # the collection is for personal use and is not published to Galaxy
+  - galaxy[no-changelog]
+  - galaxy[tags]

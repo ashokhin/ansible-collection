@@ -1,0 +1,9 @@
+---
+# tasks file for claude_code
+- name: Install Claude Code
+  ansible.builtin.import_tasks: 01_install.yml
+
+- name: Configure the Remote Control service
+  ansible.builtin.import_tasks: 02_service.yml
+  when: claude_code_service_enabled | bool
+...
