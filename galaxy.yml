@@ -10,7 +10,8 @@ license:
   - MIT
 repository: https://github.com/ashokhin/ansible-collection
 dependencies:
-  community.general: ">=8.0.0"
+  community.general: ">=8.1.0"
+  ansible.posix: ">=1.5.0"
 build_ignore:
   - 001_inventory_dev
   - .github

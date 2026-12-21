@@ -1,0 +1,56 @@
+---
+- name: Install the packages app-deploy relies on
+  ansible.builtin.apt:
+    name:
+      - git
+      - tar
+      - acl
+    state: present
+    cache_valid_time: 3600
+
+- name: "Create the group {{ app_deploy_build_user }}"
+  ansible.builtin.group:
+    name: "{{ app_deploy_build_user }}"
+    system: true
+    state: present
+
+- name: "Create the build user {{ app_deploy_build_user }}"
+  ansible.builtin.user:
+    name: "{{ app_deploy_build_user }}"
+    system: true
+    shell: "/usr/sbin/nologin"
+    group: "{{ app_deploy_build_user }}"
+    home: "{{ app_deploy_build_home }}"
+    create_home: false
+
+- name: Create the directories of app-deploy
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ app_deploy_config_dir }}"
+      mode: "0755"
+    - path: "{{ app_deploy_config_dir }}/apps.d"
+      mode: "0755"
+    - path: "{{ app_deploy_state_dir }}"
+      mode: "0755"
+    - path: "{{ app_deploy_state_dir }}/build"
+      mode: "0755"
+    - path: "{{ app_deploy_build_home }}"
+      mode: "0700"
+      owner: "{{ app_deploy_build_user }}"
+      group: "{{ app_deploy_build_user }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Install the app-deploy binary
+  ansible.builtin.copy:
+    src: "{{ app_deploy_binary_src }}"
+    dest: "{{ app_deploy_bin_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+...

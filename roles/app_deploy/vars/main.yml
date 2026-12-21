@@ -1,0 +1,30 @@
+---
+# vars file for app_deploy
+
+# Keys that belong to the role, not to the app-deploy configuration file.
+app_deploy_role_only_keys:
+  - protect_install_dir
+
+app_deploy_actions:
+  - stage
+  - approve
+  - rollback
+  - status
+
+app_deploy_sudoers_path: "/etc/sudoers.d/app-deploy"
+app_deploy_build_home: "{{ app_deploy_state_dir }}/build/home"
+app_deploy_secret_path: "{{ app_deploy_config_dir }}/totp.secret"
+
+app_deploy_global_config:
+  build_user: "{{ app_deploy_build_user }}"
+  state_dir: "{{ app_deploy_state_dir }}"
+  totp_secret_file: "{{ app_deploy_secret_path }}"
+  totp_window: "{{ app_deploy_totp_window }}"
+  totp_max_failures: "{{ app_deploy_totp_max_failures }}"
+  totp_lockout_sec: "{{ app_deploy_totp_lockout_sec }}"
+
+# Paths the sandbox of a calling service must be able to write to, because the sandbox is inherited by sudo.
+# Use it to fill claude_code_allowed_dirs (see the README).
+app_deploy_writable_paths: >-
+  {{ ([app_deploy_state_dir] + (app_deploy_apps | map(attribute='install_path') | map('dirname') | list)) | unique | list }}
+...

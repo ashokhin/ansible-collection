@@ -1,0 +1,37 @@
+---
+- name: Check the role variables
+  ansible.builtin.assert:
+    that:
+      - app_deploy_binary_src | length > 0
+      - app_deploy_apps | length > 0
+      - app_deploy_apps | map(attribute='name') | list | unique | length == app_deploy_apps | length
+      - app_deploy_apps | map(attribute='name') | select('match', '^[a-z0-9][a-z0-9_-]{0,31}$') | list | length == app_deploy_apps | length
+      - app_deploy_sudo_users | select('match', '^[a-z_][a-z0-9_-]{0,31}$') | list | length == app_deploy_sudo_users | length
+      - app_deploy_build_user not in app_deploy_sudo_users
+      - app_deploy_build_user != 'root'
+    fail_msg: >-
+      app_deploy_binary_src and at least one application are required, application names must be unique and match
+      ^[a-z0-9][a-z0-9_-]{0,31}$, sudo users must be plain account names, and the build user must not be root
+      or one of the sudo users
+    quiet: true
+
+- name: Look at the app-deploy binary on the control node
+  ansible.builtin.stat:
+    path: "{{ app_deploy_binary_src }}"
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  register: _app_deploy_binary
+
+- name: Check the app-deploy binary
+  ansible.builtin.assert:
+    that:
+      - _app_deploy_binary.stat.exists
+      - _app_deploy_binary.stat.isreg | default(false)
+      - app_deploy_binary_sha256 | length == 0 or _app_deploy_binary.stat.checksum == app_deploy_binary_sha256
+    fail_msg: >-
+      {{ app_deploy_binary_src }} is not a file on the control node (build it with `make build` in the
+      app-deploy repository) or its sha256 is not {{ app_deploy_binary_sha256 }}
+    quiet: true
+...

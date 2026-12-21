@@ -53,4 +53,9 @@
   hosts: claude_code_hosts
   roles:
     - role: claude_code
+
+- name: Staged deployment role
+  hosts: app_deploy_hosts
+  roles:
+    - role: app_deploy
 ...

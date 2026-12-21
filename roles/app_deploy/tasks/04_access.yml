@@ -1,0 +1,112 @@
+---
+- name: Make the directory of each install path root-owned
+  ansible.builtin.file:
+    path: "{{ item.install_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ app_deploy_apps }}"
+  loop_control:
+    label: "{{ item.install_path | dirname }}"
+  when: item.protect_install_dir | default(true)
+
+# The build user reads the repositories it builds through ACLs, it is not added to any group. That keeps it
+# from changing them (a hook planted in a repository would later run as the person using git there).
+- name: List the directories above each source repository
+  ansible.builtin.set_fact:
+    _app_deploy_source_parents: "{{ lookup('ansible.builtin.template', 'source_parents.j2') | from_json }}"
+
+- name: Look at the directories above the repositories
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ _app_deploy_source_parents }}"
+  register: _app_deploy_parent_stats
+
+- name: Let the build user enter the directories above the repositories
+  ansible.posix.acl:
+    path: "{{ item.item }}"
+    entity: "{{ app_deploy_build_user }}"
+    etype: user
+    permissions: x
+    state: present
+  loop: "{{ _app_deploy_parent_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists and not item.stat.xoth
+
+- name: Let the build user read each source repository
+  ansible.posix.acl:
+    path: "{{ item.source }}"
+    entity: "{{ app_deploy_build_user }}"
+    etype: user
+    permissions: rX
+    recursive: true
+    state: present
+  loop: "{{ app_deploy_apps }}"
+  loop_control:
+    label: "{{ item.source }}"
+
+- name: Let the build user read what is added to each source repository later
+  ansible.posix.acl:
+    path: "{{ item.source }}"
+    entity: "{{ app_deploy_build_user }}"
+    etype: user
+    permissions: rX
+    default: true
+    recursive: true
+    state: present
+  loop: "{{ app_deploy_apps }}"
+  loop_control:
+    label: "{{ item.source }}"
+
+- name: Allow the listed accounts to call app-deploy
+  ansible.builtin.template:
+    src: app-deploy.sudoers.j2
+    dest: "{{ app_deploy_sudoers_path }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+  when: app_deploy_sudo_users | length > 0
+
+- name: Remove the sudoers file when no account is listed
+  ansible.builtin.file:
+    path: "{{ app_deploy_sudoers_path }}"
+    state: absent
+  when: app_deploy_sudo_users | length == 0
+
+- name: Check the installation
+  ansible.builtin.command: "{{ app_deploy_bin_path }} check-config"
+  register: _app_deploy_check
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode
+
+- name: Fail when app-deploy cannot read its configuration
+  ansible.builtin.fail:
+    msg: "{{ _app_deploy_check.stderr }}"
+  when:
+    - not ansible_check_mode
+    - _app_deploy_check.rc != 0
+    - _app_deploy_check.stdout_lines | select('match', '^problem:') | list | length == 0
+
+- name: Show what is still missing
+  ansible.builtin.debug:
+    msg: "{{ _app_deploy_check.stdout_lines | select('match', '^problem:') | list }}"
+  when:
+    - not ansible_check_mode
+    - _app_deploy_check.stdout_lines | select('match', '^problem:') | list | length > 0
+
+- name: Look for the approval secret
+  ansible.builtin.stat:
+    path: "{{ app_deploy_secret_path }}"
+  register: _app_deploy_secret
+
+- name: Say how to create the approval secret
+  ansible.builtin.debug:
+    msg: >-
+      There is no approval secret yet. Create it once, on the host, as root: `{{ app_deploy_bin_path }} totp-init`,
+      and add the key it prints to an authenticator app. Until then no deployment can be approved.
+  when: not _app_deploy_secret.stat.exists
+...

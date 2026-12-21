@@ -1,0 +1,6 @@
+---
+- name: Staged deployment role
+  hosts: app_deploy_hosts
+  roles:
+    - role: app_deploy
+...

@@ -1,0 +1,12 @@
+{#- Every directory above each application source, as a JSON list: /srv, /srv/git-share, ... -#}
+{%- set ns = namespace(items=[]) -%}
+{%- for app in app_deploy_apps -%}
+{%- set cur = namespace(path='') -%}
+{%- for part in (app.source | dirname).split('/')[1:] -%}
+{%- if part -%}
+{%- set cur.path = cur.path ~ '/' ~ part -%}
+{%- set _ = ns.items.append(cur.path) -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}
+{{ ns.items | unique | list | to_json }}

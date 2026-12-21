@@ -1,0 +1,32 @@
+---
+# defaults file for app_deploy
+
+# Path on the control node of the app-deploy binary to install. Build it with `make build` in the
+# app-deploy repository, the result is build/app-deploy. Required.
+app_deploy_binary_src: ""
+# Optional sha256 of that file, the role fails when the file differs.
+app_deploy_binary_sha256: ""
+app_deploy_bin_path: "/usr/local/sbin/app-deploy"
+app_deploy_config_dir: "/etc/app-deploy"
+app_deploy_state_dir: "/var/lib/app-deploy"
+
+# Unprivileged account that runs git, the build and the tests. It gets read access to each application's
+# source repository through an ACL and nothing else.
+app_deploy_build_user: "app-deploy-build"
+
+# Accounts that may run stage, approve, rollback and status for every listed application through sudo,
+# without a password. Each call is named exactly in sudoers, there is no wildcard. Empty means nobody
+# (administrators run the commands themselves) and the sudoers file is removed.
+app_deploy_sudo_users: []
+
+# Approval code settings, see the app-deploy README.
+app_deploy_totp_window: 1
+app_deploy_totp_max_failures: 5
+app_deploy_totp_lockout_sec: 900
+
+# Applications. Every key of apps.d/<name>.json is accepted as written in the app-deploy README
+# (name, unit, source, branch, build, test, artifact, install_path, build_path, build_env, health,
+# keep_releases, pending_ttl_sec, build_timeout_sec, test_timeout_sec, max_artifact_mb). In addition:
+#   protect_install_dir  default true: make the directory of install_path root-owned, as app-deploy requires.
+app_deploy_apps: []
+...

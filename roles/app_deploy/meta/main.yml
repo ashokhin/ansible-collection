@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: Andrei Shokhin
+  description: Install app-deploy, a root-owned deployer that builds a commit unprivileged and installs it only after a one-time code from the operator's phone
+  company: Private
+
+  license: MIT
+
+  min_ansible_version: "2.16"
+
+  galaxy_tags: []
+
+dependencies: []
+...

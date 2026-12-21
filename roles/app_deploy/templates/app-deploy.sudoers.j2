@@ -1,0 +1,9 @@
+{{ ansible_managed | comment }}
+
+{% for user in app_deploy_sudo_users %}
+{% for app in app_deploy_apps %}
+{% for action in app_deploy_actions %}
+{{ user }} ALL=(root) NOPASSWD: {{ app_deploy_bin_path }} {{ action }} {{ app.name }}
+{% endfor %}
+{% endfor %}
+{% endfor %}

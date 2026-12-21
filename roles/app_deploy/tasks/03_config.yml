@@ -1,0 +1,39 @@
+---
+- name: Write the global configuration
+  ansible.builtin.copy:
+    content: "{{ app_deploy_global_config | to_nice_json }}\n"
+    dest: "{{ app_deploy_config_dir }}/config.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the configuration of each application
+  ansible.builtin.copy:
+    content: "{{ _app_deploy_app_config | to_nice_json }}\n"
+    dest: "{{ app_deploy_config_dir }}/apps.d/{{ item.name }}.json"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    _app_deploy_app_config: "{{ item | dict2items | rejectattr('key', 'in', app_deploy_role_only_keys) | items2dict }}"
+  loop: "{{ app_deploy_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Find the configuration files of applications
+  ansible.builtin.find:
+    paths: "{{ app_deploy_config_dir }}/apps.d"
+    patterns: "*.json"
+  register: _app_deploy_existing_configs
+
+- name: Remove the configuration of applications that are no longer listed
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  vars:
+    _app_deploy_listed: "{{ app_deploy_apps | map(attribute='name') | map('regex_replace', '$', '.json') | list }}"
+  loop: "{{ _app_deploy_existing_configs.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) not in _app_deploy_listed
+...

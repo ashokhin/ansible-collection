@@ -1,0 +1,14 @@
+---
+# tasks file for app_deploy
+- name: Check the role variables
+  ansible.builtin.import_tasks: 01_validate.yml
+
+- name: Install app-deploy and its accounts
+  ansible.builtin.import_tasks: 02_install.yml
+
+- name: Write the configuration
+  ansible.builtin.import_tasks: 03_config.yml
+
+- name: Grant the access app-deploy needs and the callers it serves
+  ansible.builtin.import_tasks: 04_access.yml
+...
