@@ -55,10 +55,26 @@ groups:
           severity: warning
 
       - alert: TradeAICircuitBreaker
-        expr: tradeai_circuit_breaker == 1
+        # Account-wide, so one alert instead of one per asset. Result value is the drawdown.
+        expr: >
+          tradeai_account_drawdown_pct
+          and on(job, instance)
+          (tradeai_circuit_breaker == 1)
         annotations:
           title: '⛔ AI Bot: circuit breaker triggered'
-          description: 'Portfolio drawdown exceeded circuit_breaker_pct threshold for {{ $labels.asset }}. New trades halted until recovery or restart.'
+          description: 'Account is down {{ $value | printf "%.1f" }}% from its peak. New BUYs halted on all assets; open positions still managed. See the README for how to resume.'
+        labels:
+          severity: critical
+
+      - alert: TradeAIStopRule
+        # Result value is the return of trading, to show next to that of holding.
+        expr: >
+          tradeai_trading_return_pct
+          and on(job, instance, asset)
+          (tradeai_stop_rule == 1)
+        annotations:
+          title: '🛑 AI Bot: stop rule reached'
+          description: 'Trading {{ $labels.asset }} returned {{ $value | printf "%.1f" }}%, too far behind buy-and-hold. New BUYs are blocked for this asset; an open position is still managed. See the README for how to start over.'
         labels:
           severity: critical
 
@@ -71,14 +87,35 @@ groups:
         labels:
           severity: critical
 
+      - alert: TradeAIExitFailed
+        # Stays firing until an exit check succeeds or the position is closed.
+        expr: tradeai_exit_failed == 1
+        annotations:
+          title: '🚨 AI Bot: exit SELL failed'
+          description: 'A stop-loss or take-profit SELL failed for {{ $labels.asset }} and the position is still open. The bot retries next cycle; consider closing it by hand. Check: journalctl -u {{ $labels.job }} -n 50'
+        labels:
+          severity: critical
+
+      - alert: TradeAIErrorInPosition
+        # delta() > 0: fires only when errors increased, not on a restart or a state reset.
+        # 11m like the trade alerts, so each failed cycle raises it once.
+        expr: >
+          (delta(tradeai_errors_total[11m]) > 0)
+          and on(job, instance, asset)
+          (tradeai_position_units > 0)
+        annotations:
+          title: '⚠️ AI Bot: cycle failed with an open position'
+          description: 'A cycle failed for {{ $labels.asset }} while a position is open, so its stop-loss may not have been checked. Check: journalctl -u {{ $labels.job }} -n 50'
+        labels:
+          severity: warning
+
       - alert: TradeAIHighErrors
-        # delta() > 3: fires only when errors actually increased by more than 3 in 1h.
-        # changes() would also fire if the value decreased (e.g. after restart), which is wrong.
-        expr: delta(tradeai_errors_total[1h]) > 3
-        for: 5m
+        # An asset adds at most one error per cycle, so the window has to span several of the
+        # hourly cycles. 2.5 rather than 3 because delta() extrapolates and isn't a whole number.
+        expr: delta(tradeai_errors_total[4h]) > 2.5
         annotations:
           title: '⚠️ AI Bot: high error rate'
-          description: 'More than 3 failed cycles in the last hour for {{ $labels.asset }}. Check: journalctl -u {{ $labels.job }} -n 50'
+          description: 'At least 3 failed cycles in the last 4 hours for {{ $labels.asset }}. Check: journalctl -u {{ $labels.job }} -n 50'
         labels:
           severity: warning
 

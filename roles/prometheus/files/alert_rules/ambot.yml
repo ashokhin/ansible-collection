@@ -34,3 +34,76 @@ groups:
           description: 'Aircraft is ready to assign on a route.'
         labels:
           severity: 'info'
+
+      # Not "up == 0": ambot exports an "up" of its own (did the last run succeed),
+      # which replaces the one Prometheus adds, so it is also 0 after a failed run.
+      - alert: AmbotExporterDown
+        expr: scrape_samples_scraped{job=~"am4bot|am4bot-nodes"} == 0
+        for: 5m
+        annotations:
+          title: 'Bot {{ if $labels.node_id }}node {{ $labels.node_id }}{{ else }}{{ $labels.instance }}{{ end }} is unreachable.'
+          description: 'Prometheus could not scrape the bot for at least 5 minutes. The container may have crashed or never started.'
+        labels:
+          severity: 'warning'
+
+      # A single failure is usually a slow page and heals itself on the next run.
+      # The count starts over when the bot restarts, which it does by itself
+      # after 5 failed runs in a row.
+      - alert: AmbotServiceFailing
+        expr: am4_service_consecutive_failures >= 3
+        for: 0m
+        annotations:
+          title: '{{ $labels.service }} keeps failing on {{ if $labels.node_id }}node {{ $labels.node_id }}{{ else }}{{ $labels.instance }}{{ end }}.'
+          description: 'Failed in {{ $value }} runs in a row. The reason is in the "service failed" lines of the container log (for sign_in: "navigate failed", "auth failed" or "money check failed").'
+        labels:
+          severity: 'warning'
+
+      # The 10 minutes cover the random start delay and the run itself.
+      - alert: AmbotMissedSchedule
+        expr: time() - am4_next_scheduled_run_timestamp_seconds > 600
+        for: 0m
+        annotations:
+          title: 'Bot {{ if $labels.node_id }}node {{ $labels.node_id }}{{ else }}{{ $labels.instance }}{{ end }} missed its scheduled run.'
+          description: 'The run was due {{ $value | humanizeDuration }} ago. The process may be stuck.'
+        labels:
+          severity: 'warning'
+
+  # Needs the "am4bot-controlplane" scrape job (the internal listener of apiserver).
+  - name: AirlineManagerBotControlPlane
+    rules:
+      - alert: Am4botControlPlaneDown
+        expr: up{job="am4bot-controlplane"} == 0
+        for: 5m
+        annotations:
+          title: 'am4bot apiserver is unreachable.'
+          description: 'Prometheus could not scrape the internal listener for at least 5 minutes. The UI and the config endpoint of the nodes are probably down too.'
+        labels:
+          severity: 'critical'
+
+      - alert: Am4botOperationQueueStuck
+        expr: am4bot_controlplane_oldest_pending_operation_age_seconds > 600
+        for: 0m
+        annotations:
+          title: 'am4bot node operations have been waiting for {{ $value | humanizeDuration }}.'
+          description: 'Node changes are not being applied. Check that the orchestrator container is running and look at its log.'
+        labels:
+          severity: 'warning'
+
+      # Sooner than the rule above, and without a change having to wait first.
+      - alert: Am4botOrchestratorDown
+        expr: am4bot_controlplane_orchestrator_last_seen_age_seconds > 300
+        for: 0m
+        annotations:
+          title: 'am4bot orchestrator has not been seen for {{ $value | humanizeDuration }}.'
+          description: 'It is down, stuck or cannot reach the database. Running nodes keep working, but node changes are not being applied. Look at the log of the orchestrator container.'
+        labels:
+          severity: 'warning'
+
+      - alert: Am4botControlPlaneDatabaseUnreadable
+        expr: am4bot_controlplane_stats_scrape_success == 0
+        for: 5m
+        annotations:
+          title: 'am4bot apiserver cannot read its database.'
+          description: 'The metrics based on the database have failed for 5 minutes. It is likely unreachable or overloaded.'
+        labels:
+          severity: 'warning'
