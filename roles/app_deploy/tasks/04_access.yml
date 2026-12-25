@@ -33,7 +33,9 @@
   loop: "{{ _app_deploy_parent_stats.results }}"
   loop_control:
     label: "{{ item.item }}"
-  when: item.stat.exists and not item.stat.xoth
+  when:
+    - item.stat.exists and not item.stat.xoth
+    - not ansible_check_mode or _app_deploy_installed.stat.exists
 
 - name: Let the build user read each source repository
   ansible.posix.acl:
@@ -46,6 +48,7 @@
   loop: "{{ app_deploy_apps }}"
   loop_control:
     label: "{{ item.source }}"
+  when: not ansible_check_mode or _app_deploy_installed.stat.exists
 
 - name: Let the build user read what is added to each source repository later
   ansible.posix.acl:
@@ -59,6 +62,7 @@
   loop: "{{ app_deploy_apps }}"
   loop_control:
     label: "{{ item.source }}"
+  when: not ansible_check_mode or _app_deploy_installed.stat.exists
 
 - name: Allow the listed accounts to call app-deploy
   ansible.builtin.template:

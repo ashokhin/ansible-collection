@@ -1,4 +1,10 @@
 ---
+# Before the first real run the directories do not exist yet, and check mode does not create them.
+- name: Look for the configuration directory
+  ansible.builtin.stat:
+    path: "{{ app_deploy_config_dir }}/apps.d"
+  register: _app_deploy_installed
+
 - name: Write the global configuration
   ansible.builtin.copy:
     content: "{{ app_deploy_global_config | to_nice_json }}\n"
@@ -6,6 +12,7 @@
     owner: root
     group: root
     mode: "0644"
+  when: not ansible_check_mode or _app_deploy_installed.stat.exists
 
 - name: Write the configuration of each application
   ansible.builtin.copy:
@@ -19,6 +26,7 @@
   loop: "{{ app_deploy_apps }}"
   loop_control:
     label: "{{ item.name }}"
+  when: not ansible_check_mode or _app_deploy_installed.stat.exists
 
 - name: Find the configuration files of applications
   ansible.builtin.find:
