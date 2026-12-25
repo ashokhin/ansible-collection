@@ -1,0 +1,6 @@
+---
+- name: Trade-AI role
+  hosts: tradeai_hosts
+  roles:
+    - role: tradeai
+...

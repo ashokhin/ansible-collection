@@ -1,0 +1,20 @@
+---
+# vars file for tradeai
+tradeai_config_path: "{{ tradeai_conf_dir }}/config.yaml"
+tradeai_env_path: "{{ tradeai_secrets_dir }}/secrets.env"
+tradeai_coinbase_path: "{{ tradeai_secrets_dir }}/coinbase.json"
+
+tradeai_bot_config: >-
+  {{ {
+       'data_dir': tradeai_data_dir,
+       'interval_sec': tradeai_interval_sec | int,
+       'metrics_port': tradeai_metrics_port | int,
+       'metrics_address': tradeai_metrics_address,
+       'circuit_breaker_pct': tradeai_circuit_breaker_pct | float,
+       'claude_model': tradeai_claude_model,
+       'api_key_file': tradeai_env_path,
+       'execution_mode': tradeai_execution_mode,
+     }
+     | combine({'coinbase_creds_file': tradeai_coinbase_path} if tradeai_execution_mode == 'live' else {})
+     | combine(tradeai_bot_extra) }}
+...

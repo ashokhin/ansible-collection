@@ -1,0 +1,88 @@
+---
+- name: "Create the group {{ tradeai_group }}"
+  ansible.builtin.group:
+    name: "{{ tradeai_group }}"
+    system: true
+    state: present
+  when: tradeai_manage_user | bool
+
+- name: "Create the user {{ tradeai_user }}"
+  ansible.builtin.user:
+    name: "{{ tradeai_user }}"
+    system: true
+    shell: "/usr/sbin/nologin"
+    group: "{{ tradeai_group }}"
+    home: "{{ tradeai_base_dir }}"
+    create_home: false
+  when: tradeai_manage_user | bool
+
+- name: Create the base directory
+  ansible.builtin.file:
+    path: "{{ tradeai_base_dir }}"
+    state: directory
+    owner: "{{ tradeai_user if tradeai_data_dir == tradeai_base_dir else 'root' }}"
+    group: "{{ tradeai_group }}"
+    mode: "0755"
+
+- name: Create the data directory
+  ansible.builtin.file:
+    path: "{{ tradeai_data_dir }}"
+    state: directory
+    owner: "{{ tradeai_user }}"
+    group: "{{ tradeai_group }}"
+    mode: "0755"
+
+- name: Create the configuration and secrets directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ tradeai_group }}"
+    mode: "0750"
+  loop:
+    - "{{ tradeai_conf_dir }}"
+    - "{{ tradeai_secrets_dir }}"
+
+- name: Look for the configuration and secrets directories
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ tradeai_conf_dir }}"
+    - "{{ tradeai_secrets_dir }}"
+  register: _tradeai_dirs
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ tradeai_config_path }}"
+    owner: root
+    group: "{{ tradeai_group }}"
+    mode: "0640"
+    backup: true
+  when: not ansible_check_mode or _tradeai_dirs.results[0].stat.exists
+  notify: "restart tradeai"
+
+# no_log and diff: false keep the values out of the output, also with --diff.
+- name: Write the secrets
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: "{{ tradeai_group }}"
+    mode: "0640"
+  loop:
+    - src: secrets.env.j2
+      dest: "{{ tradeai_env_path }}"
+      wanted: true
+    - src: coinbase.json.j2
+      dest: "{{ tradeai_coinbase_path }}"
+      wanted: "{{ tradeai_execution_mode == 'live' }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when:
+    - item.wanted | bool
+    - not ansible_check_mode or _tradeai_dirs.results[1].stat.exists
+  no_log: true
+  diff: false
+  notify: "restart tradeai"
+...

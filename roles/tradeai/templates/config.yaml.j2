@@ -1,0 +1,3 @@
+{{ ansible_managed | comment }}
+
+{{ {'bot': tradeai_bot_config, 'assets': tradeai_assets} | to_nice_yaml(indent=2, sort_keys=False) }}

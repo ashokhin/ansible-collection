@@ -1,0 +1,12 @@
+---
+# handlers file for tradeai
+- name: Reload systemd and restart the bot
+  ansible.builtin.systemd_service:
+    name: "{{ tradeai_service_name }}"
+    daemon_reload: true
+    state: restarted
+  when:
+    - tradeai_service_state == "started"
+    - not ansible_check_mode
+  listen: "restart tradeai"
+...

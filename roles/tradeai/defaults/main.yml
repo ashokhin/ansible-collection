@@ -1,0 +1,41 @@
+---
+# defaults file for tradeai
+
+# Account the bot runs as. With tradeai_manage_user a system user and group of these names are created.
+tradeai_user: "tradeai"
+tradeai_group: "tradeai"
+tradeai_manage_user: true
+
+tradeai_base_dir: "/opt/tradeai"
+# State and trade history. The only directory the service can write to.
+tradeai_data_dir: "{{ tradeai_base_dir }}/data"
+tradeai_conf_dir: "{{ tradeai_base_dir }}/conf"
+tradeai_secrets_dir: "{{ tradeai_base_dir }}/secrets"
+
+# The binary. Every directory above it must belong to root (app-deploy requires that). The role does not
+# build or upgrade it, see tradeai_binary_seed.
+tradeai_bin_path: "/usr/local/lib/tradeai/tradeai"
+# File on the host copied to tradeai_bin_path only when nothing is installed there yet.
+tradeai_binary_seed: ""
+
+tradeai_service_name: "tradeai"
+tradeai_service_state: "started"
+
+tradeai_interval_sec: 3600
+tradeai_metrics_port: 8765
+tradeai_metrics_address: "127.0.0.1"
+tradeai_circuit_breaker_pct: 15.0
+tradeai_claude_model: ""
+# "paper" (simulated) or "live" (real orders through Coinbase).
+tradeai_execution_mode: "paper"
+# Extra keys of the bot section, merged over the ones above (for example retry_sec, max_retries).
+tradeai_bot_extra: {}
+# Assets, written to the config as given. Required.
+tradeai_assets: []
+
+# Secrets. Keep them encrypted with ansible-vault. The Coinbase pair is needed in live mode only, an empty
+# Anthropic key switches the bot to rule based decisions.
+tradeai_anthropic_api_key: ""
+tradeai_coinbase_key_name: ""
+tradeai_coinbase_private_key: ""
+...

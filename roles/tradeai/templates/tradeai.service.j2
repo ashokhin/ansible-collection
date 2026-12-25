@@ -1,0 +1,37 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=AI Trading Bot (Go)
+After=network-online.target nss-lookup.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User={{ tradeai_user }}
+Group={{ tradeai_group }}
+WorkingDirectory={{ tradeai_base_dir }}
+EnvironmentFile={{ tradeai_env_path }}
+ExecStart={{ tradeai_bin_path }} -config {{ tradeai_config_path }}
+Restart=on-failure
+RestartSec=60s
+SyslogIdentifier={{ tradeai_service_name }}
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadWritePaths={{ tradeai_data_dir }}
+# Also when they sit inside the data directory.
+ReadOnlyPaths={{ tradeai_conf_dir }} {{ tradeai_secrets_dir }}
+
+[Install]
+WantedBy=multi-user.target

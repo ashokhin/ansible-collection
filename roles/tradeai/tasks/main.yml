@@ -1,0 +1,11 @@
+---
+# tasks file for tradeai
+- name: Check the role variables
+  ansible.builtin.import_tasks: 01_validate.yml
+
+- name: Create the account, directories and files
+  ansible.builtin.import_tasks: 02_files.yml
+
+- name: Run the bot
+  ansible.builtin.import_tasks: 03_service.yml
+...

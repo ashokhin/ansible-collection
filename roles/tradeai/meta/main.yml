@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: Andrei Shokhin
+  description: Configure the trade-ai bot, its config, secrets and sandboxed systemd unit
+  company: Private
+
+  license: MIT
+
+  min_ansible_version: "2.16"
+
+  galaxy_tags: []
+
+dependencies: []
+...

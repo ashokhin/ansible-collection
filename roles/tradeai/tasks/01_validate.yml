@@ -1,0 +1,23 @@
+---
+- name: Check the role variables
+  ansible.builtin.assert:
+    that:
+      - tradeai_assets | length > 0
+      - tradeai_execution_mode in ['paper', 'live']
+    fail_msg: "tradeai_assets is required and tradeai_execution_mode must be paper or live"
+    quiet: true
+
+# A key pasted with literal \n sequences instead of line breaks would only fail when the bot starts.
+- name: Check the Coinbase credentials
+  ansible.builtin.assert:
+    that:
+      - tradeai_coinbase_key_name | length > 0
+      - tradeai_coinbase_private_key | length > 0
+      - "'\\\\n' not in tradeai_coinbase_private_key"
+    fail_msg: >-
+      live mode needs tradeai_coinbase_key_name and tradeai_coinbase_private_key, the key with real line
+      breaks (take it from the downloaded file with `jq -r .privateKey`)
+    quiet: true
+  no_log: false
+  when: tradeai_execution_mode == 'live'
+...

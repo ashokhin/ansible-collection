@@ -1,0 +1,61 @@
+---
+- name: Create the directory of the binary
+  ansible.builtin.file:
+    path: "{{ tradeai_bin_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# In check mode a new directory is not really created, so nothing can be written into it.
+- name: Look for the directory of the binary
+  ansible.builtin.stat:
+    path: "{{ tradeai_bin_path | dirname }}"
+  register: _tradeai_bin_dir
+
+- name: Look for the installed binary
+  ansible.builtin.stat:
+    path: "{{ tradeai_bin_path }}"
+  register: _tradeai_bin
+
+# Checked before the unit is written: a unit that points at nothing would stop the bot on its restart.
+- name: Check that there is a binary to install
+  ansible.builtin.assert:
+    that: _tradeai_bin.stat.exists or tradeai_binary_seed | length > 0
+    fail_msg: "nothing is installed at {{ tradeai_bin_path }} and tradeai_binary_seed is empty"
+    quiet: true
+
+- name: Install the first binary
+  ansible.builtin.copy:
+    src: "{{ tradeai_binary_seed }}"
+    remote_src: true
+    dest: "{{ tradeai_bin_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - not _tradeai_bin.stat.exists
+    - not ansible_check_mode or _tradeai_bin_dir.stat.exists
+  notify: "restart tradeai"
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: tradeai.service.j2
+    dest: "/etc/systemd/system/{{ tradeai_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: "restart tradeai"
+
+- name: Apply the changes before checking the service
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the service
+  ansible.builtin.systemd_service:
+    name: "{{ tradeai_service_name }}"
+    daemon_reload: true
+    enabled: true
+    state: "{{ tradeai_service_state }}"
+  when: not ansible_check_mode
+...

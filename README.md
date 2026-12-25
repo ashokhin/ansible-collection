@@ -28,6 +28,7 @@ Lightweight Ansible Collection providing reusable roles for installation and con
   - `alloy`: install and manage Grafana Alloy telemetry collector (ships logs to Loki)
   - `claude_code`: install Claude Code from the official apt repository and run Remote Control as a systemd service
   - `app_deploy`: staged, approval gated deployment of applications (build unprivileged, install after a one-time code, roll back automatically)
+  - `tradeai`: configure the trade-ai bot (config, vaulted secrets, sandboxed unit)
   - `vuln_scanner`: daily vulnerability scan exported as Prometheus metrics via node_exporter
 
 ## Requirements
@@ -81,6 +82,7 @@ Check for details in each role's README below:
 - [roles/vuln_scanner/README.md](roles/vuln_scanner/README.md)
 - [roles/claude_code/README.md](roles/claude_code/README.md)
 - [roles/app_deploy/README.md](roles/app_deploy/README.md)
+- [roles/tradeai/README.md](roles/tradeai/README.md)
 
 ## Contributing
 
